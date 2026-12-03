@@ -88,5 +88,5 @@ O modelo térmico estima a evolução da temperatura conforme a potência e a ca
 4. Clique em **Recomeçar** antes da apresentação.
 5. Use o navegador em tela cheia (F11), com zoom de 90% ou 100% conforme a resolução.
 6. Ensaie os dois cliques principais até conseguir explicar o resultado sem ler a tela.
-7. Reserve o teste de estresse e os experimentos do laboratório para as perguntas da banca.
+7. Depois da explicação do teste de estresse, clique em **Ir para a conclusão** e encerre com a frase da tela.
 8. Se a fonte de texto personalizada não carregar por falta de internet, o sistema utiliza uma fonte alternativa.

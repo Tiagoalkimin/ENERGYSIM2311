@@ -10,14 +10,12 @@ from pathlib import Path
 import streamlit as st
 import pandas as pd
 
-from models.computer import hardware_details, Computer, COMPUTER_PRESETS
+from models.computer import hardware_details, Computer
 from models.activities import ACTIVITIES, get_task
 from core.simulator import StressTest
 from core import report as report_mod
 from core import stress as stress_mod
-from core import experiments as exp_mod
 from ui.demo import render_comparison, render_demo
-from ui.lab import render_line, render_scatter, render_table
 
 st.set_page_config(page_title="EnergySim", page_icon="⚡", layout="wide")
 
@@ -32,7 +30,6 @@ SCREENS = [
     "demo", "comparativo",
     "teste_estresse_intro", "teste_estresse_execucao",
     "teste_estresse_resultado", "teste_estresse_explicacao",
-    "laboratorio",
     "conclusao",
 ]
 
@@ -476,191 +473,15 @@ prolongada acontece por um conjunto de fatores combinados:
         "hipotéticos**, para demonstrar conceitos de Física e Computação. Não "
         "representam testes reais de placas-mãe ou componentes específicos."
     )
-    nav_buttons(prev_key="teste_estresse_resultado", next_key="laboratorio", next_label="Laboratório de experimentos →")
+    nav_buttons(prev_key="teste_estresse_resultado", next_key="conclusao", next_label="Ir para a conclusão →")
 
 
-# ============================================== LABORATÓRIO DE EXPERIMENTOS
-# Todos os números vêm de core/experiments.py, que roda o mesmo motor da
-# simulação principal com carga controlada (semente fixa → reproduzível).
-def _lab_topo(exp_id: int):
-    meta = exp_mod.EXPERIMENTOS[exp_id]
-    st.markdown(f"### Experimento {exp_id} — {meta['titulo']}")
-    st.caption(exp_mod.GRUPO_ROTULO[meta["grupo"]])
-    st.markdown(f"**Pergunta experimental:** {meta['pergunta']}")
-    with st.expander("Objetivo, procedimento e o que observar"):
-        st.markdown(f"**Objetivo:** {meta['objetivo']}")
-        st.markdown("**Procedimento:**")
-        st.markdown("\n".join(f"{i}. {p}" for i, p in enumerate(meta["procedimento"], 1)))
-        st.markdown(f"**O que observar:** {meta['observar']}")
-
-
-def _lab_fim(exp_id: int, df: pd.DataFrame, conclusao: str):
-    st.success(f"**Conclusão gerada pela simulação:** {conclusao}")
-    st.download_button(
-        "Baixar tabela (CSV)", df.to_csv(index=False).encode("utf-8-sig"),
-        file_name=f"experimento_{exp_id}.csv", mime="text/csv", key=f"lab_dl_{exp_id}",
-    )
-
-
-def _lab_exp1(tier):
-    _lab_topo(1)
-    r = exp_mod.exp1_normal_vs_elevado(tier)
-    lo, hi = r["faixa_esperada"]
-    st.caption(f"Faixa de consumo esperada para a carga normal: {lo:.0f}–{hi:.0f} W (limite de alerta = 115% do máximo esperado).")
-    st.caption("Temperatura (°C) ao longo do tempo")
-    render_line(r["temp_tempo"], "Temperatura (°C)")
-    render_table(r["tabela"])
-    _lab_fim(1, r["tabela"], r["conclusao"])
-
-
-def _lab_exp2(tier):
-    _lab_topo(2)
-    r = exp_mod.exp2_carga_progressiva(tier)
-    g1, g2 = st.columns(2)
-    with g1:
-        st.caption("Carga (%) × Potência (W)")
-        render_line(r["carga_potencia"])
-    with g2:
-        st.caption("Carga (%) × Temperatura estabilizada (°C)")
-        render_line(r["carga_temp"])
-    render_table(r["tabela"])
-    _lab_fim(2, r["tabela"], r["conclusao"])
-
-
-def _lab_exp3(tier):
-    _lab_topo(3)
-    r = exp_mod.exp3_potencia_x_temperatura(tier)
-    st.caption("Potência (W) × Temperatura de equilíbrio (°C)")
-    render_scatter(r["tabela"])
-    with st.expander("Ver tabela de dados"):
-        render_table(r["tabela"])
-    _lab_fim(3, r["tabela"], r["conclusao"])
-
-
-def _lab_exp4(tier):
-    _lab_topo(4)
-    carga = st.slider("Carga do sistema (%)", 50, 100, 80, step=5, key="lab_exp4_carga")
-    r = exp_mod.exp4_refrigeracao(tier, carga=carga)
-    st.caption(f"Temperatura (°C) ao longo do tempo — limite térmico do componente: {exp_mod.LIMITE_TERMICO_LAB_C:.0f} °C")
-    render_line(r["temp_tempo"], "Temperatura (°C)")
-    render_table(r["tabela"])
-    _lab_fim(4, r["tabela"], r["conclusao"])
-
-
-def _lab_exp5(tier):
-    _lab_topo(5)
-    carga = st.slider("Carga do sistema (%)", 20, 100, 80, step=5, key="lab_exp5_carga")
-    r = exp_mod.exp5_tempo_x_temperatura(tier, carga=carga)
-    st.caption("Temperatura ao longo do tempo")
-    render_line(r["temp_tempo"])
-    render_table(r["tabela"])
-    _lab_fim(5, r["tabela"], r["conclusao"])
-
-
-def _lab_exp6(tier):
-    _lab_topo(6)
-    r = exp_mod.exp6_sobrecarga(tier)
-    st.caption(f"A sobrecarga começa em t = {r['t_sobrecarga_s']} s.")
-    g1, g2 = st.columns(2)
-    with g1:
-        st.caption("Temperatura (°C)")
-        render_line(r["series"][["Temperatura (°C)"]])
-    with g2:
-        st.caption("Desempenho entregue (%)")
-        render_line(r["series"][["Desempenho (%)"]])
-    render_table(r["tabela"])
-    _lab_fim(6, r["tabela"], r["conclusao"])
-
-
-def _lab_exp7(tier):
-    _lab_topo(7)
-    r = exp_mod.exp7_variacao_brusca(tier)
-    g1, g2, g3 = st.columns(3)
-    with g1:
-        st.caption("Carga (%)")
-        render_line(r["series"][["Carga (%)"]])
-    with g2:
-        st.caption("Potência (W) — resposta elétrica")
-        render_line(r["series"][["Potência (W)"]])
-    with g3:
-        st.caption("Temperatura (°C) — resposta térmica")
-        render_line(r["series"][["Temperatura (°C)"]])
-    render_table(r["tabela"])
-    _lab_fim(7, r["tabela"], r["conclusao"])
-
-
-def _lab_exp8(tier):
-    _lab_topo(8)
-    r = exp_mod.exp8_comparativo(tier)
-    render_table(r["tabela"])
-    st.caption(f"Limite térmico do componente usado na classificação: {r['limite_c']:.0f} °C.")
-    _lab_fim(8, r["tabela"], r["conclusao"])
-
-
-LAB_RENDERERS = {1: _lab_exp1, 2: _lab_exp2, 3: _lab_exp3, 4: _lab_exp4,
-                 5: _lab_exp5, 6: _lab_exp6, 7: _lab_exp7, 8: _lab_exp8}
-
-
-def screen_laboratorio():
-    st.title("🔬 Laboratório de Experimentos")
-    st.markdown(
-        "Até aqui você **usou** o simulador. Agora vamos **medir**: em cada experimento uma variável é alterada, "
-        "os parâmetros são registrados e a conclusão vem dos dados — todos os valores são calculados pela "
-        "simulação (com semente fixa, então o resultado é reproduzível)."
-    )
-    st.markdown("##### A grande pergunta do projeto")
-    st.info(
-        "Como o aumento ou a irregularidade do consumo de energia de um sistema computacional influencia "
-        "seu comportamento elétrico e térmico?"
-    )
-    st.markdown("""
-1. O consumo aumenta?
-2. A potência aumenta?
-3. O calor gerado aumenta?
-4. A temperatura aumenta?
-5. A refrigeração consegue controlar esse aumento?
-    """)
-
-    c1, c2 = st.columns([1, 2])
-    with c1:
-        tier = st.selectbox(
-            "Computador usado nos experimentos", options=list(COMPUTER_PRESETS.keys()), index=1,
-            format_func=lambda k: COMPUTER_PRESETS[k]["nome"], key="lab_pc",
-        )
-    with c2:
-        enxuto = st.checkbox(
-            "Mostrar só os recomendados", key="lab_enxuto"
-        )
-
-    ids = [i for i, m in exp_mod.EXPERIMENTOS.items()
-           if not enxuto or m["grupo"] in ("essencial", "opcional")]
-    experiment = st.selectbox(
-        "Experimento", ids, format_func=lambda i: exp_mod.EXPERIMENTOS[i]["aba"],
-        key="lab_experimento",
-    )
-    LAB_RENDERERS[experiment](tier)
-    st.caption(
-        "⚠️ Modelo educativo simplificado: a temperatura de equilíbrio é proporcional à potência por construção "
-        "(aproximação de 1ª ordem) e a corrente da CPU é estimada como I = P / V. Em hardware real essas relações "
-        "não são perfeitamente lineares."
-    )
-    nav_buttons(prev_key="teste_estresse_explicacao", next_key="conclusao")
-
-
+# ========================================================== TELA: CONCLUSÃO
 def screen_conclusao():
     st.title("Tecnologia também é eficiência")
-    st.markdown("""
-1. **Problema** — O consumo energético costuma passar despercebido.
-2. **Monitoramento** — Acompanhe CPU, GPU, temperatura e potência.
-3. **Análise** — Compare o consumo esperado com o observado.
-4. **Detecção** — Identifique possíveis desperdícios.
-5. **Recomendação** — Escolha uma ação para otimizar o uso.
-6. **Resultado** — Compare consumo, temperatura e custo após a intervenção.
-    """)
     st.success(
-        "Não basta saber que um computador consome energia — é preciso entender "
-        "**por que**, qual o **impacto**, e como a **tecnologia** pode ajudar a "
-        "identificar e reduzir desperdícios."
+        "O EnergySim mostrou que reduzir o trabalho desnecessário poupa energia "
+        "e que uma boa refrigeração ajuda a manter o desempenho sob carga."
     )
     if st.button("Recomeçar roteiro"):
         st.session_state.pop("quick_demo", None)
@@ -668,7 +489,7 @@ def screen_conclusao():
         st.session_state.stress_test = None
         st.session_state.stress_test_report = None
         goto("intro_problema")
-    nav_buttons(prev_key="laboratorio")
+    nav_buttons(prev_key="teste_estresse_explicacao")
 
 
 # ================================================================= ROTEADOR
@@ -688,7 +509,6 @@ SCREEN_FUNCS = {
     "teste_estresse_execucao": screen_teste_estresse_execucao,
     "teste_estresse_resultado": screen_teste_estresse_resultado,
     "teste_estresse_explicacao": screen_teste_estresse_explicacao,
-    "laboratorio": screen_laboratorio,
     "conclusao": screen_conclusao,
 }
 

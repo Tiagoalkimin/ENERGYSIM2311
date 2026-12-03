@@ -1,6 +1,6 @@
 # EnergySim
 
-Simulador educativo de consumo de energia em computadores. O roteiro abre em **Qual é o problema?** e segue pela introdução, demonstração rápida, comparativo e teste de estresse.
+Simulador educativo de consumo de energia em computadores. O roteiro abre em **Qual é o problema?** e segue pela introdução, demonstração rápida, comparativo, teste de estresse e conclusão.
 
 ## Executar
 
@@ -46,7 +46,7 @@ Se você recebeu o projeto em ZIP, extraia a pasta `EnergySim` e rode `git init 
 2. Clique em **1. Mostrar consumo extra** para simular processos em segundo plano e ver exemplos de possíveis causas. Os gráficos acompanham potência, temperatura e uso de CPU e GPU. Use **Avançar 30 s** ou **Avançar 2 min** para observar a evolução da etapa atual.
 3. Clique em **2. Simular otimização** para ver o que mudou. Em **Ver comparativo**, confira o antes e depois, com a redução de potência e a economia projetada.
 4. Avance para o **teste de estresse**, que apresenta as configurações de um PC de entrada e um topo de linha antes de executar a mesma tarefa pesada nos dois.
-5. Explore o resultado, a explicação térmica e os oito experimentos de laboratório. Na conclusão, **Recomeçar roteiro** retorna à primeira tela.
+5. Explore o resultado e a explicação térmica, depois clique em **Ir para a conclusão**. Na etapa 16 de 16, **Recomeçar roteiro** retorna à primeira tela.
 
 Os dois cliques não impõem duração mínima. O roteiro em docs/ROTEIRO_HACKATHON.md distribui a explicação em 120 segundos, dentro da faixa solicitada de 90 a 150 segundos. A duração ao vivo depende do apresentador.
 
@@ -71,7 +71,7 @@ No cenário padrão: 162,4 W antes, 72,4 W depois, redução de 55,4%, economia 
 
 ## Estrutura do projeto
 
-* app.py: roteiro, introdução, teste de estresse e laboratório.
+* app.py: roteiro, introdução, teste de estresse e conclusão.
 * ui/demo.py: painel, gráficos e comparativo de antes e depois.
 * core/demo.py: fluxo controlado que reutiliza Simulator, inject_waste e apply_decision.
 * .streamlit/config.toml: tema claro do app.
